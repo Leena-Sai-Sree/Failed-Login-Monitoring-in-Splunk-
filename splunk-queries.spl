@@ -1,0 +1,57 @@
+# Splunk Detection Queries — Failed Login Monitoring
+# SOC Lab | Windows Event ID 4625
+# ============================================================
+
+# ── 1. Basic Verification ──────────────────────────────────
+# Confirm EventCode 4625 events are being ingested
+index=* EventCode=4625 | head 5 | table_raw
+
+
+# ── 2. Extract Failed Username (rex) ──────────────────────
+# Parse the failed account name from unstructured Windows log text
+index=* EventCode=4625
+| rex "Account For Which Logon Failed:\s+Security ID:\s+S-1-0-0\s+Account Name:\s+(?<failed_user>\\S+)"
+
+
+# ── 3. Full Detection Query ────────────────────────────────
+# Extract → Normalize → Count → Threshold → Sort
+# Flags any account with more than 2 failed logins
+index=* EventCode=4625
+| rex "Account For Which Logon Failed:\s+Security ID:\s+S-1-0-0\s+Account Name:\s+(?<failed_user>\\S+)"
+| eval failed_user=if(failed_user="-", "SYSTEM_OR_UNKNOWN", failed_user)
+| stats count by failed_user
+| where count > 2
+| sort - count
+
+
+# ── 4. Sliding Window Detection (15-minute scope) ─────────
+# Useful for alert rules — detects bursts, not just totals
+index=* EventCode=4625 earliest=-15m
+| rex "Account For Which Logon Failed:\s+Security ID:\s+S-1-0-0\s+Account Name:\s+(?<failed_user>\\S+)"
+| eval failed_user=if(failed_user="-", "SYSTEM_OR_UNKNOWN", failed_user)
+| stats count by failed_user
+| where count > 2
+| sort - count
+
+
+# ── 5. Event Table View ────────────────────────────────────
+# Cross-reference raw events with account name and timestamp
+index=* EventCode=4625
+| table _time, Account_Name, _raw
+| sort _time
+| head 10
+
+
+# ── 6. Timeline of Failures (for dashboard panel) ─────────
+index=* EventCode=4625
+| rex "Account For Which Logon Failed:\s+Security ID:\s+S-1-0-0\s+Account Name:\s+(?<failed_user>\\S+)"
+| timechart count by failed_user
+
+
+# ── Notes ──────────────────────────────────────────────────
+# EventCode 4625  = Failed logon attempt
+# EventCode 4624  = Successful logon (pair for full picture)
+# Logon Type 2    = Interactive (local console)
+# Logon Type 3    = Network logon
+# Logon Type 10   = RemoteInteractive (RDP)
+# S-1-0-0         = Null SID — indicates the account doesn't exist
