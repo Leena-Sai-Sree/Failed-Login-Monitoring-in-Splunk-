@@ -11,7 +11,7 @@
 
 This lab simulates a real-world **SOC analyst workflow** for detecting brute force and credential-stuffing attacks in a Windows environment using **Splunk Enterprise**.
 
-The goal was to design, implement, and validate an end-to-end detection pipeline: from raw Windows Security event logs → regex field extraction → statistical analysis → alerting — mirroring the kind of detection engineering done in production SOC environments.
+The goal was to design, implement, and validate an end-to-end detection pipeline: from raw Windows Security event logs → regex field extraction → statistical analysis → alerting - mirroring the kind of detection engineering done in production SOC environments.
 
 ---
 
@@ -42,9 +42,9 @@ A single failed login is noise. **A pattern of them is signal.**
 
 ---
 
-## 🔬 Methodology — Step by Step
+## 🔬 Methodology - Step by Step
 
-### Step 1 — Enable Windows Security Auditing
+### Step 1 - Enable Windows Security Auditing
 
 Configured Windows 10 to log failed login attempts through Local Security Policy:
 
@@ -57,13 +57,13 @@ This ensures **Event ID 4625** is written to the Windows Security log on every f
 
 ---
 
-### Step 2 — Simulate Failed Login Events
+### Step 2 - Simulate Failed Login Events
 
 Created a local test account (`testuser`) and intentionally triggered multiple failed login attempts to generate realistic log data for analysis.
 
 ---
 
-### Step 3 — Verify Log Ingestion in Splunk
+### Step 3 - Verify Log Ingestion in Splunk
 
 Confirmed that Event ID 4625 events were being ingested into Splunk with a basic search:
 
@@ -71,7 +71,7 @@ Confirmed that Event ID 4625 events were being ingested into Splunk with a basic
 index=* EventCode=4625 | head 5 | table_raw
 ```
 
-**Screenshot — Raw Event Log in Splunk:**
+**Screenshot - Raw Event Log in Splunk:**
 
 ![Raw Event Log](screenshots/02-splunk-query-results.png)
 
@@ -84,7 +84,7 @@ Key fields visible in the raw event:
 
 ---
 
-### Step 4 — Extract the Failed Username with `rex`
+### Step 4 - Extract the Failed Username with `rex`
 
 Windows Security logs store the failed account name in unstructured raw text. Used Splunk's `rex` command to extract it with a named capture group:
 
@@ -97,7 +97,7 @@ This regex targets the specific section of the log that contains the **account t
 
 ---
 
-### Step 5 — Build the Detection Query
+### Step 5 - Build the Detection Query
 
 Full detection query with counting, normalization, thresholding, and sorting:
 
@@ -121,15 +121,15 @@ index=* EventCode=4625
 | `where count > 2` | Threshold: flag accounts with more than 2 failures |
 | `sort - count` | Show highest offenders first |
 
-**Screenshot — Detection Query Results:**
+**Screenshot - Detection Query Results:**
 
 ![Detection Query](screenshots/03-failed-login-stats.png)
 
-Results show `testuser` with **6 failed attempts** and `SYSTEM_OR_UNKNOWN` with **5** — both above the threshold.
+Results show `testuser` with **6 failed attempts** and `SYSTEM_OR_UNKNOWN` with **5** - both above the threshold.
 
 ---
 
-### Step 6 — Full Event Table View
+### Step 6 - Full Event Table View
 
 Cross-referenced the raw events to validate account mapping:
 
@@ -140,13 +140,13 @@ index=* EventCode=4625
 | head 10
 ```
 
-**Screenshot — Tabular Event View:**
+**Screenshot - Tabular Event View:**
 
 ![Event Table](screenshots/01-event-log-raw.png)
 
 ---
 
-### Step 7 — Create a Splunk Alert
+### Step 7 - Create a Splunk Alert
 
 Saved the detection query as a **Scheduled Alert** named `Failed Login Detection`:
 
@@ -154,7 +154,7 @@ Saved the detection query as a **Scheduled Alert** named `Failed Login Detection
 - **Trigger Condition:** Number of Results > 0
 - **Action:** Add to Triggered Alerts
 
-**Screenshot — Alert Configuration:**
+**Screenshot - Alert Configuration:**
 
 ![Alert Config](screenshots/04-alert-configuration.png)
 
@@ -199,12 +199,12 @@ index=* EventCode=4625
 
 ## 🧠 Skills Demonstrated
 
-- **Windows Security Auditing** — Configuring and interpreting Event ID 4625 logs
-- **Splunk SPL** — Writing multi-stage detection pipelines using `rex`, `eval`, `stats`, `where`, `sort`
-- **Regex Field Extraction** — Parsing unstructured log text into queryable fields
-- **Detection Engineering** — Designing threshold-based rules to surface anomalies
-- **Blue Team / SOC Principles** — Applied the detect → analyze → alert workflow used in real SOC environments
-- **Brute Force Detection** — Identifying credential attack patterns from log telemetry
+- **Windows Security Auditing** - Configuring and interpreting Event ID 4625 logs
+- **Splunk SPL** - Writing multi-stage detection pipelines using `rex`, `eval`, `stats`, `where`, `sort`
+- **Regex Field Extraction** - Parsing unstructured log text into queryable fields
+- **Detection Engineering** - Designing threshold-based rules to surface anomalies
+- **Blue Team / SOC Principles** - Applied the detect → analyze → alert workflow used in real SOC environments
+- **Brute Force Detection** - Identifying credential attack patterns from log telemetry
 
 ---
 
@@ -220,7 +220,7 @@ index=* EventCode=4625
 
 ## 👤 Author
 
-**Leena** — Cybersecurity student building hands-on SOC and blue team skills through home lab projects.
+**Leena** - Cybersecurity student building hands-on SOC and blue team skills through home lab projects.
 
 ---
 
